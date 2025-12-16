@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>浪浪管理小幫手 🐱</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 自定義可愛字體與細節 */
+        @import url('https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap');
+
+        body {
+            font-family: 'Zen Maru Gothic', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+            background-color: #FFFBEB; /* 淺奶油色背景 */
+            color: #5D5648; /* 柔和深棕色文字 */
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 隱藏捲軸但保留功能 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* 按鈕點擊效果 */
+        .btn-press:active {
+            transform: scale(0.96);
+            transition: transform 0.1s;
+        }
+
+        /* 表單輸入框樣式優化 */
+        .input-cute {
+            transition: all 0.2s ease;
+            border: 2px solid transparent;
+            background-color: #FDF6E3;
+        }
+        .input-cute:focus {
+            background-color: #FFFFFF;
+            border-color: #FCD34D; /* 黃色邊框 */
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(253, 224, 71, 0.3);
+        }
+
+        /* 底部導航選中樣式 */
+        .nav-item.active {
+            color: #B45309;
+            font-weight: bold;
+        }
+        .nav-item.active .icon-bg {
+            background-color: #FDE68A;
+            transform: translateY(-5px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Toast 動畫 */
+        @keyframes slideInUp {
+            from { transform: translate(-50%, 100%); opacity: 0; }
+            to { transform: translate(-50%, 0); opacity: 1; }
+        }
+        .toast-enter {
+            animation: slideInUp 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        
+        /* 載入動畫 */
+        .loader {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #F59E0B;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+    <!-- 1. 上方黃色系 Banner -->
+    <header class="bg-yellow-300 rounded-b-[30px] shadow-sm flex-shrink-0 relative z-10">
+        <div class="px-6 py-6 pb-8 text-center relative overflow-hidden">
+            <!-- 裝飾圓圈 -->
+            <div class="absolute top-[-20px] left-[-20px] w-20 h-20 bg-yellow-200 rounded-full opacity-50"></div>
+            <div class="absolute bottom-[-10px] right-[-10px] w-16 h-16 bg-yellow-400 rounded-full opacity-30"></div>
+            
+            <h1 class="text-2xl font-bold text-yellow-900 tracking-wider relative z-10">
+                🐾 浪浪管理小幫手
+            </h1>
+            <p class="text-yellow-800 text-sm mt-1 opacity-80 font-medium">今天的貓咪也很有精神喔！</p>
+        </div>
+    </header>
+
+    <!-- 2. 主要內容區 (可捲動) -->
+    <main class="flex-1 overflow-y-auto no-scrollbar p-4 pb-24 relative" id="main-container">
+        
+        <!-- Tab 1: 領養表單 -->
+        <section id="tab-adoption" class="tab-content block">
+            <div class="bg-white rounded-2xl p-5 shadow-lg shadow-yellow-100/50 mb-4 border border-yellow-50">
+                <div class="flex items-center mb-4">
+                    <span class="text-2xl mr-2">🏠</span>
+                    <h2 class="text-xl font-bold text-gray-700">貓咪領養資料</h2>
+                </div>
+                <form id="form-adoption" class="space-y-4">
+                    <!-- 隱藏欄位 -->
+                    <input type="hidden" name="formType" value="adoption">
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">貓咪編號</label>
+                            <input type="text" name="id" required placeholder="例如: C-001" class="input-cute w-full p-3 rounded-xl text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">貓咪名稱</label>
+                            <input type="text" name="name" required placeholder="例如: 咪咪" class="input-cute w-full p-3 rounded-xl text-sm">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">性別</label>
+                            <div class="relative">
+                                <select name="gender" class="input-cute w-full p-3 rounded-xl text-sm appearance-none">
+                                    <option value="公">男生 ♂️</option>
+                                    <option value="母">女生 ♀️</option>
+                                    <option value="未知">未知 ❓</option>
+                                </select>
+                                <div class="absolute right-3 top-3.5 pointer-events-none text-gray-400">▼</div>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">年齡</label>
+                            <input type="text" name="age" placeholder="例如: 2歲" class="input-cute w-full p-3 rounded-xl text-sm">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">送養情況</label>
+                        <div class="relative">
+                            <select name="status" class="input-cute w-full p-3 rounded-xl text-sm appearance-none">
+                                <option value="未送養">🟢 未送養 (開放中)</option>
+                                <option value="洽談中">🟡 洽談中</option>
+                                <option value="已送養">🔴 已送養</option>
+                                <option value="暫緩">⚪ 暫緩 (親訓/醫療)</option>
+                            </select>
+                            <div class="absolute right-3 top-3.5 pointer-events-none text-gray-400">▼</div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">照片網址</label>
+                        <input type="url" name="photoUrl" placeholder="https://..." class="input-cute w-full p-3 rounded-xl text-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">健康狀況</label>
+                        <textarea name="health" rows="2" placeholder="例如: 已結紮、打第一劑疫苗" class="input-cute w-full p-3 rounded-xl text-sm"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">身世背景</label>
+                        <textarea name="background" rows="2" placeholder="發現地點、個性描述..." class="input-cute w-full p-3 rounded-xl text-sm"></textarea>
+                    </div>
+
+                    <button type="button" onclick="submitData('form-adoption')" class="btn-press w-full bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-bold py-4 rounded-xl shadow-md shadow-yellow-200 mt-2 flex justify-center items-center">
+                        <span class="btn-text">送出資料</span>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Tab 2: 就醫紀錄 -->
+        <section id="tab-medical" class="tab-content hidden">
+            <div class="bg-white rounded-2xl p-5 shadow-lg shadow-yellow-100/50 mb-4 border border-yellow-50">
+                <div class="flex items-center mb-4">
+                    <span class="text-2xl mr-2">🏥</span>
+                    <h2 class="text-xl font-bold text-gray-700">就醫紀錄</h2>
+                </div>
+                <form id="form-medical" class="space-y-4">
+                    <input type="hidden" name="formType" value="medical">
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">貓咪編號</label>
+                            <input type="text" name="id" required class="input-cute w-full p-3 rounded-xl text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">就醫日期</label>
+                            <input type="date" name="date" required class="input-cute w-full p-3 rounded-xl text-sm text-gray-600">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">醫院/醫師</label>
+                        <input type="text" name="hospital" placeholder="例如: 陽光動物醫院/陳醫師" class="input-cute w-full p-3 rounded-xl text-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">診斷內容</label>
+                        <input type="text" name="diagnosis" required placeholder="例如: 貓瘟篩檢、驅蟲" class="input-cute w-full p-3 rounded-xl text-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">用藥/處置</label>
+                        <textarea name="treatment" rows="2" class="input-cute w-full p-3 rounded-xl text-sm"></textarea>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">花費 ($)</label>
+                            <input type="number" name="cost" placeholder="0" class="input-cute w-full p-3 rounded-xl text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">下次回診日</label>
+                            <input type="date" name="nextVisit" class="input-cute w-full p-3 rounded-xl text-sm text-gray-600">
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">備註</label>
+                        <input type="text" name="notes" class="input-cute w-full p-3 rounded-xl text-sm">
+                    </div>
+
+                    <button type="button" onclick="submitData('form-medical')" class="btn-press w-full bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-bold py-4 rounded-xl shadow-md shadow-yellow-200 mt-2 flex justify-center items-center">
+                        <span class="btn-text">記錄就醫</span>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Tab 3: 帶看時間表 -->
+        <section id="tab-viewing" class="tab-content hidden">
+            <div class="bg-white rounded-2xl p-5 shadow-lg shadow-yellow-100/50 mb-4 border border-yellow-50">
+                <div class="flex items-center mb-4">
+                    <span class="text-2xl mr-2">👀</span>
+                    <h2 class="text-xl font-bold text-gray-700">帶看預約</h2>
+                </div>
+                <form id="form-viewing" class="space-y-4">
+                    <input type="hidden" name="formType" value="viewing">
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">貓咪編號</label>
+                        <input type="text" name="id" required class="input-cute w-full p-3 rounded-xl text-sm">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">日期</label>
+                            <input type="date" name="date" required class="input-cute w-full p-3 rounded-xl text-sm text-gray-600">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">時段</label>
+                            <div class="relative">
+                                <select name="slot" class="input-cute w-full p-3 rounded-xl text-sm appearance-none">
+                                    <option value="早">☀️ 早上</option>
+                                    <option value="午">🌤️ 下午</option>
+                                    <option value="晚">🌙 晚上</option>
+                                </select>
+                                <div class="absolute right-3 top-3.5 pointer-events-none text-gray-400">▼</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">預約人姓名</label>
+                        <input type="text" name="visitorName" required class="input-cute w-full p-3 rounded-xl text-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">聯絡方式</label>
+                        <input type="text" name="contact" placeholder="電話或 Line ID" class="input-cute w-full p-3 rounded-xl text-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">帶看地點</label>
+                        <input type="text" name="location" class="input-cute w-full p-3 rounded-xl text-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">狀態</label>
+                        <div class="relative">
+                            <select name="status" class="input-cute w-full p-3 rounded-xl text-sm appearance-none">
+                                <option value="預約">📝 預約中</option>
+                                <option value="完成">✅ 已完成</option>
+                                <option value="取消">❌ 已取消</option>
+                            </select>
+                            <div class="absolute right-3 top-3.5 pointer-events-none text-gray-400">▼</div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">備註</label>
+                        <input type="text" name="notes" class="input-cute w-full p-3 rounded-xl text-sm">
+                    </div>
+
+                    <button type="button" onclick="submitData('form-viewing')" class="btn-press w-full bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-bold py-4 rounded-xl shadow-md shadow-yellow-200 mt-2 flex justify-center items-center">
+                        <span class="btn-text">新增預約</span>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Tab 4: 貓咪安置 -->
+        <section id="tab-placement" class="tab-content hidden">
+            <div class="bg-white rounded-2xl p-5 shadow-lg shadow-yellow-100/50 mb-4 border border-yellow-50">
+                <div class="flex items-center mb-4">
+                    <span class="text-2xl mr-2">🛖</span>
+                    <h2 class="text-xl font-bold text-gray-700">中途安置</h2>
+                </div>
+                <form id="form-placement" class="space-y-4">
+                    <input type="hidden" name="formType" value="placement">
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">貓咪編號</label>
+                        <input type="text" name="id" required class="input-cute w-full p-3 rounded-xl text-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">安置地點/中途之家</label>
+                        <input type="text" name="location" required class="input-cute w-full p-3 rounded-xl text-sm">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">開始日期</label>
+                            <input type="date" name="startDate" required class="input-cute w-full p-3 rounded-xl text-sm text-gray-600">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">結束日期</label>
+                            <input type="date" name="endDate" class="input-cute w-full p-3 rounded-xl text-sm text-gray-600">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">是否需隔離</label>
+                        <div class="relative">
+                            <select name="isIsolation" class="input-cute w-full p-3 rounded-xl text-sm appearance-none">
+                                <option value="否">😌 否，不用隔離</option>
+                                <option value="是">😷 是，需要隔離</option>
+                            </select>
+                            <div class="absolute right-3 top-3.5 pointer-events-none text-gray-400">▼</div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">備註 (注意事項)</label>
+                        <textarea name="notes" rows="3" class="input-cute w-full p-3 rounded-xl text-sm"></textarea>
+                    </div>
+
+                    <button type="button" onclick="submitData('form-placement')" class="btn-press w-full bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-bold py-4 rounded-xl shadow-md shadow-yellow-200 mt-2 flex justify-center items-center">
+                        <span class="btn-text">更新安置</span>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Tab 5: 誘捕排程 -->
+        <section id="tab-trapping" class="tab-content hidden">
+            <div class="bg-white rounded-2xl p-5 shadow-lg shadow-yellow-100/50 mb-4 border border-yellow-50">
+                <div class="flex items-center mb-4">
+                    <span class="text-2xl mr-2">🕸️</span>
+                    <h2 class="text-xl font-bold text-gray-700">TNR 誘捕排程</h2>
+                </div>
+                <form id="form-trapping" class="space-y-4">
+                    <input type="hidden" name="formType" value="trapping">
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">案件 ID</label>
+                            <input type="text" name="caseId" required placeholder="T-2025-01" class="input-cute w-full p-3 rounded-xl text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">預計日期</label>
+                            <input type="date" name="estDate" required class="input-cute w-full p-3 rounded-xl text-sm text-gray-600">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">地點</label>
+                        <input type="text" name="location" required class="input-cute w-full p-3 rounded-xl text-sm">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">方法</label>
+                            <div class="relative">
+                                <select name="method" class="input-cute w-full p-3 rounded-xl text-sm appearance-none">
+                                    <option value="誘捕籠">📦 誘捕籠</option>
+                                    <option value="落罩">🧺 落罩</option>
+                                    <option value="其他">🔧 其他</option>
+                                </select>
+                                <div class="absolute right-3 top-3.5 pointer-events-none text-gray-400">▼</div>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">負責人</label>
+                            <input type="text" name="inCharge" class="input-cute w-full p-3 rounded-xl text-sm">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">誘餌</label>
+                        <input type="text" name="bait" placeholder="例如: 香噴噴炸雞" class="input-cute w-full p-3 rounded-xl text-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">結果</label>
+                        <div class="relative">
+                            <select name="result" class="input-cute w-full p-3 rounded-xl text-sm appearance-none">
+                                <option value="未開始">⏳ 未開始</option>
+                                <option value="成功">🎉 成功</option>
+                                <option value="失敗">💨 失敗 (脫逃/未進籠)</option>
+                                <option value="延期">📅 延期</option>
+                            </select>
+                            <div class="absolute right-3 top-3.5 pointer-events-none text-gray-400">▼</div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1 ml-1">後續/備註</label>
+                        <textarea name="notes" rows="2" class="input-cute w-full p-3 rounded-xl text-sm"></textarea>
+                    </div>
+
+                    <button type="button" onclick="submitData('form-trapping')" class="btn-press w-full bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-bold py-4 rounded-xl shadow-md shadow-yellow-200 mt-2 flex justify-center items-center">
+                        <span class="btn-text">建立任務</span>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- 底部墊高，防止內容被 Nav 遮住 -->
+        <div class="h-10"></div>
+    </main>
+
+    <!-- 3. 底部 Tab 導航 -->
+    <nav class="bg-white/90 backdrop-blur-md border-t border-yellow-100 flex justify-around items-center h-20 fixed bottom-0 w-full z-50 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] pb-1">
+        
+        <button onclick="switchTab('adoption')" class="nav-item active flex flex-col items-center justify-center w-full h-full text-gray-400 transition-colors" data-target="adoption">
+            <div class="icon-bg w-10 h-10 rounded-2xl flex items-center justify-center transition-all duration-300">
+                <span class="text-xl">🏠</span>
+            </div>
+            <span class="text-[10px] mt-1">領養</span>
+        </button>
+
+        <button onclick="switchTab('medical')" class="nav-item flex flex-col items-center justify-center w-full h-full text-gray-400 transition-colors" data-target="medical">
+            <div class="icon-bg w-10 h-10 rounded-2xl flex items-center justify-center transition-all duration-300">
+                <span class="text-xl">🏥</span>
+            </div>
+            <span class="text-[10px] mt-1">就醫</span>
+        </button>
+
+        <button onclick="switchTab('viewing')" class="nav-item flex flex-col items-center justify-center w-full h-full text-gray-400 transition-colors" data-target="viewing">
+            <div class="icon-bg w-10 h-10 rounded-2xl flex items-center justify-center transition-all duration-300">
+                <span class="text-xl">👀</span>
+            </div>
+            <span class="text-[10px] mt-1">帶看</span>
+        </button>
+
+        <button onclick="switchTab('placement')" class="nav-item flex flex-col items-center justify-center w-full h-full text-gray-400 transition-colors" data-target="placement">
+            <div class="icon-bg w-10 h-10 rounded-2xl flex items-center justify-center transition-all duration-300">
+                <span class="text-xl">🛖</span>
+            </div>
+            <span class="text-[10px] mt-1">安置</span>
+        </button>
+
+        <button onclick="switchTab('trapping')" class="nav-item flex flex-col items-center justify-center w-full h-full text-gray-400 transition-colors" data-target="trapping">
+            <div class="icon-bg w-10 h-10 rounded-2xl flex items-center justify-center transition-all duration-300">
+                <span class="text-xl">🕸️</span>
+            </div>
+            <span class="text-[10px] mt-1">誘捕</span>
+        </button>
+    </nav>
+
+    <!-- Toast 通知容器 -->
+    <div id="toast-container" class="fixed top-5 left-1/2 transform -translate-x-1/2 z-50 w-11/12 max-w-sm pointer-events-none"></div>
+
+    <script>
+        // ========== CONFIGURATION ==========
+        // 請將此處替換為您的 Apps Script 網址
+        const WEBAPP_URL = "YOUR_WEBAPP_URL"; 
+        // ===================================
+
+        // Tab 切換邏輯
+        function switchTab(tabName) {
+            // 1. 隱藏所有 Section
+            document.querySelectorAll('.tab-content').forEach(el => {
+                el.classList.add('hidden');
+                el.classList.remove('block');
+            });
+
+            // 2. 顯示目標 Section
+            const targetSection = document.getElementById(`tab-${tabName}`);
+            if (targetSection) {
+                targetSection.classList.remove('hidden');
+                targetSection.classList.add('block');
+                
+                // 滾動到頂部
+                document.getElementById('main-container').scrollTop = 0;
+            }
+
+            // 3. 更新按鈕狀態
+            document.querySelectorAll('.nav-item').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.dataset.target === tabName) {
+                    btn.classList.add('active');
+                }
+            });
+        }
+
+        // 顯示 Toast 訊息
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            // 根據類型設定樣式
+            const bgClass = type === 'success' ? 'bg-green-500' : 'bg-red-500';
+            const icon = type === 'success' ? '✅' : '⚠️';
+
+            toast.className = `${bgClass} text-white px-6 py-3 rounded-full shadow-lg flex items-center justify-center gap-2 text-sm font-bold mb-3 toast-enter pointer-events-auto`;
+            toast.innerHTML = `<span>${icon}</span><span>${message}</span>`;
+
+            container.appendChild(toast);
+
+            // 3秒後消失
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translate(-50%, -20px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // 資料送出邏輯
+        async function submitData(formId) {
+            const form = document.getElementById(formId);
+            if (!form) return;
+
+            // 1. 前端必填檢查
+            if (!form.checkValidity()) {
+                form.reportValidity(); // 瀏覽器原生提示
+                showToast('請填寫必填欄位！', 'error');
+                return;
+            }
+
+            // 2. 取得按鈕並顯示 Loading
+            const btn = form.querySelector('button');
+            const btnText = btn.querySelector('.btn-text');
+            const originalText = btnText.innerText;
+            
+            btn.disabled = true;
+            btnText.innerHTML = '<span class="loader"></span> 傳送中...';
+            btn.classList.add('opacity-75');
+
+            // 3. 整理資料
+            const formData = new FormData(form);
+            const dataObj = {};
+            formData.forEach((value, key) => {
+                // 排除 hidden 的 formType，它要放在外層
+                if (key !== 'formType') {
+                    dataObj[key] = value;
+                }
+            });
+
+            const formType = formData.get('formType');
+
+            const payload = {
+                secret: "LANGSU-2025",
+                formType: formType,
+                data: dataObj
+            };
+
+            // 4. 發送請求 (CORS workaround: text/plain)
+            try {
+                // 如果是測試用的空 URL，模擬成功
+                if (WEBAPP_URL === "YOUR_WEBAPP_URL") {
+                    console.warn("目前使用預設 URL，僅模擬成功效果。請修改 WEBAPP_URL。");
+                    // 模擬延遲
+                    await new Promise(r => setTimeout(r, 1000));
+                    // 模擬成功
+                    showToast('資料送出成功 (模擬模式)！');
+                    form.reset();
+                } else {
+                    const response = await fetch(WEBAPP_URL, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'text/plain;charset=utf-8' // 關鍵：避免 OPTIONS preflight
+                        },
+                        body: JSON.stringify(payload)
+                    });
+
+                    // 這裡假設後端會回傳 200，即使是 text/plain，內容可能是字串或 JSON
+                    if (response.ok) {
+                        const resultText = await response.text();
+                        console.log('Server response:', resultText);
+                        showToast('資料已成功送出！🎉');
+                        form.reset(); // 成功才清空
+                    } else {
+                        throw new Error('Server responded with error');
+                    }
+                }
+            } catch (error) {
+                console.error('Submission error:', error);
+                showToast('送出失敗，請檢查網路或是聯繫管理員。', 'error');
+                // 失敗不清空表單，讓使用者可以重試
+            } finally {
+                // 5. 復原按鈕狀態
+                btn.disabled = false;
+                btnText.innerText = originalText;
+                btn.classList.remove('opacity-75');
+            }
+        }
+    </script>
+</body>
+</html>
